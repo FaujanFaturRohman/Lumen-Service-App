@@ -76,14 +76,14 @@ class Controller extends BaseController
         $result = $query->orderBy('id', 'DESC')->paginate(static::PER_PAGE)->toArray();
 
         return $this->respond([
-            'message'     => $message,
+            'message' => $message,
             'total_count' => $result['total'],
-            'limit'       => $result['per_page'],
-            'pagination'  => [
-                'next_page'    => $result['next_page_url'],
+            'limit' => $result['per_page'],
+            'pagination' => [
+                'next_page' => $result['next_page_url'],
                 'current_page' => $result['current_page'],
             ],
-            'data'        => $result['data'],
+            'data' => $result['data'],
         ], 200, $format);
     }
 
@@ -95,10 +95,18 @@ class Controller extends BaseController
         if ($validator->fails()) {
             return $this->respond([
                 'message' => 'Validasi gagal',
-                'errors'  => $validator->errors()->toArray(),
+                'errors' => $validator->errors()->toArray(),
             ], 400, $format);
         }
 
         return null;
+    }
+
+    // Response 403 untuk user yang tidak punya hak akses
+    protected function forbidden($format)
+    {
+        return $this->respond([
+            'message' => 'Anda tidak memiliki hak akses untuk aksi ini',
+        ], 403, $format);
     }
 }

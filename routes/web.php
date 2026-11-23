@@ -29,3 +29,10 @@ $router->group(['middleware' => 'auth'], function () use ($router) {
         $router->delete("/$path/{id}", "$controller@destroy");
     }
 });
+
+// Endpoint publik (tanpa login) untuk reader
+$router->group(['prefix' => 'public'], function () use ($router) {
+    $router->get('/orders',      'Public\OrdersController@index');
+    $router->get('/orders/{id}', 'Public\OrdersController@show');
+    $router->post('/orders',     'Public\OrdersController@create');
+});

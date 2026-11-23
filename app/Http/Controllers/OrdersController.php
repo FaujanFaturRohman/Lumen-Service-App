@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class OrdersController extends Controller
 {
@@ -16,7 +17,17 @@ class OrdersController extends Controller
             return response('Not Acceptable!', 406);
         }
 
-        return $this->paginated(Order::where('user_id', Auth::user()->id), 'Daftar pesanan', $format);
+        if (Gate::denies('read-all-orders')) {
+            return $this->forbidden($format);
+        }
+
+        // Admin melihat semua pesanan, editor hanya miliknya
+        $query = Gate::allows('read-all-as-admin')
+            ? Order::query()
+            : Order::where('user_id', Auth::user()->id);
+        ;
+
+        return $this->paginated($query, 'Daftar pesanan', $format);
     }
 
     // GET /orders/{id}
@@ -32,9 +43,14 @@ class OrdersController extends Controller
             return $this->notFound('Pesanan', $id, $format);
         }
 
+        // Admin boleh semua order, editor hanya order miliknya
+        if (Gate::denies('read-order', $order)) {
+            return $this->forbidden($format);
+        }
+
         return $this->respond([
             'message' => 'Detail pesanan',
-            'data'    => $order->toArray(),
+            'data' => $order->toArray(),
         ], 200, $format);
     }
 
@@ -50,6 +66,11 @@ class OrdersController extends Controller
             return response('Unsupported Media Type', 415);
         }
 
+        // Hanya admin dan editor yang boleh membuat order
+        if (Gate::denies('create-order')) {
+            return $this->forbidden($format);
+        }
+
         if ($error = $this->validationFailed($request, $this->rules(), $format)) {
             return $error;
         }
@@ -60,7 +81,7 @@ class OrdersController extends Controller
 
         return $this->respond([
             'message' => 'Pesanan berhasil dibuat',
-            'data'    => $order->fresh()->toArray(),
+            'data' => $order->fresh()->toArray(),
         ], 201, $format);
     }
 
@@ -81,15 +102,21 @@ class OrdersController extends Controller
             return $this->notFound('Pesanan', $id, $format);
         }
 
+        // Admin boleh semua order, editor hanya order miliknya
+        if (Gate::denies('update-order', $order)) {
+            return $this->forbidden($format);
+        }
+
         if ($error = $this->validationFailed($request, $this->rules($id), $format)) {
             return $error;
         }
 
-        $order->update($request->only($order->getFillable()));
+        // user_id (pemilik order) tidak boleh diubah lewat request
+        $order->update($request->only(array_diff($order->getFillable(), ['user_id'])));
 
         return $this->respond([
             'message' => 'Pesanan berhasil diperbarui',
-            'data'    => $order->fresh()->toArray(),
+            'data' => $order->fresh()->toArray(),
         ], 200, $format);
     }
 
@@ -106,23 +133,29 @@ class OrdersController extends Controller
             return $this->notFound('Pesanan', $id, $format);
         }
 
+        // Admin boleh hapus semua order, editor hanya order miliknya
+        if (Gate::denies('delete-order', $order)) {
+            return $this->forbidden($format);
+        }
+
         $order->delete();
 
         return $this->respond([
             'message' => 'Pesanan berhasil dihapus',
         ], 200, $format);
     }
-
     // Aturan validasi pesanan
     private function rules($id = null)
     {
         return [
             'customer_name' => 'required|string|min:3|max:100',
-            'product_name'  => 'required|string|min:3|max:100',
-            'quantity'      => 'required|integer|min:1',
-            'total_price'   => 'required|integer|min:0',
-            'order_date'    => 'required|date',
-            'status'        => 'nullable|in:pending,paid,shipped,cancelled',
+            'product_name' => 'required|string|min:3|max:100',
+            'quantity' => 'required|integer|min:1',
+            'total_price' => 'required|integer|min:0',
+            'order_date' => 'required|date',
+            'status' => 'nullable|in:pending,paid,shipped,cancelled',
         ];
     }
+
+
 }
