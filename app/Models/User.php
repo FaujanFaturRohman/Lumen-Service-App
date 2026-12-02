@@ -38,4 +38,20 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
     {
         return $this->role === 'editor';
     }
+
+    public function orders()
+    {
+        return $this->hasMany(Order::class);
+    }
+    // Satu User punya banyak Comment
+    public function comments()
+    {
+        return $this->hasMany(OrderComment::class);
+    }
+
+    // Satu User punya satu Profile (one to one)
+    public function profile()
+    {
+        return $this->hasOne(Profile::class);
+    }
 }

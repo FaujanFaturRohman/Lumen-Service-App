@@ -17,22 +17,30 @@ $router->group(['middleware' => 'auth'], function () use ($router) {
 
     foreach ([
         'categories' => 'CategoriesController',
-        'products'   => 'ProductsController',
-        'customers'  => 'CustomersController',
-        'orders'     => 'OrdersController',
-        'users'      => 'UsersController',
+        'products' => 'ProductsController',
+        'customers' => 'CustomersController',
+        'orders' => 'OrdersController',
+        'users' => 'UsersController',
     ] as $path => $controller) {
-        $router->get("/$path",         "$controller@index");
-        $router->get("/$path/{id}",    "$controller@show");
-        $router->post("/$path",        "$controller@store");
-        $router->put("/$path/{id}",    "$controller@update");
+        $router->get("/$path", "$controller@index");
+        $router->get("/$path/{id}", "$controller@show");
+        $router->post("/$path", "$controller@store");
+        $router->put("/$path/{id}", "$controller@update");
         $router->delete("/$path/{id}", "$controller@destroy");
     }
 });
 
 // Endpoint publik (tanpa login) untuk reader
 $router->group(['prefix' => 'public'], function () use ($router) {
-    $router->get('/orders',      'Public\OrdersController@index');
+    $router->get('/orders', 'Public\OrdersController@index');
     $router->get('/orders/{id}', 'Public\OrdersController@show');
-    $router->post('/orders',     'Public\OrdersController@create');
+    $router->post('/orders', 'Public\OrdersController@create');
 });
+
+// Komentar pada order (wajib login)
+$router->get('/orders/{id}/comments', 'CommentsController@index');
+$router->post('/orders/{id}/comments', 'CommentsController@store');
+
+// Profile user yang login
+$router->get('/profile', 'ProfileController@show');
+$router->put('/profile', 'ProfileController@update');
