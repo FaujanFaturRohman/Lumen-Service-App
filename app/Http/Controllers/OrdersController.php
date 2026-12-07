@@ -144,6 +144,56 @@ class OrdersController extends Controller
             'message' => 'Pesanan berhasil dihapus',
         ], 200, $format);
     }
+    // POST /orders/{id}/image -> upload image untuk order (form-data, key: image)
+    public function uploadImage(Request $request, $id)
+    {
+        $format = $this->getFormat($request);
+        if (!$format) {
+            return response('Not Acceptable!', 406);
+        }
+
+        $order = Order::find($id);
+        if (!$order) {
+            return $this->notFound('Pesanan', $id, $format);
+        }
+
+        // Admin boleh semua order, editor hanya order miliknya
+        if (Gate::denies('update-order', $order)) {
+            return $this->forbidden($format);
+        }
+
+        if (
+            $error = $this->validationFailed($request, [
+                'image' => 'required|image|mimes:jpg,jpeg,png|max:2048',
+            ], $format)
+        ) {
+            return $error;
+        }
+
+        $file = $request->file('image');
+        $imageName = 'order_' . $order->id . '_' . time();   // tanpa ekstensi
+
+        // hapus image sebelumnya
+        if ($order->image) {
+            $old = storage_path('uploads/image_order') . '/' . basename($order->image);
+            if (is_file($old)) {
+                unlink($old);
+            }
+        }
+
+        $file->move(storage_path('uploads/image_order'), $imageName);
+        $order->image = $imageName;
+        $order->save();
+
+        $data = $order->toArray();
+        $data['image_url'] = url('/public/orders/image/' . $imageName);
+
+        return $this->respond([
+            'message' => 'Image berhasil diupload',
+            'data' => $data,
+        ], 200, $format);
+    }
+
     // Aturan validasi pesanan
     private function rules($id = null)
     {
@@ -156,6 +206,5 @@ class OrdersController extends Controller
             'status' => 'nullable|in:pending,paid,shipped,cancelled',
         ];
     }
-
 
 }

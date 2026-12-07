@@ -71,4 +71,16 @@ class OrdersController extends Controller
             'data' => $comment->fresh()->toArray(),
         ], 201, $format);
     }
+    // GET /public/orders/image/{imageName} -> menampilkan image order
+    public function image($imageName)
+    {
+        $path = storage_path('uploads/image_order') . '/' . basename($imageName);
+
+        if (is_file($path)) {
+            return response(file_get_contents($path), 200)
+                ->header('Content-Type', mime_content_type($path));
+        }
+
+        return response()->json(['message' => 'Image not found'], 404);
+    }
 }
